@@ -61,7 +61,7 @@ const CollapsedLimitGroups = Schema.Union([
   Schema.Record(Schema.String, Schema.Boolean),
 ]);
 
-const PACE_LABEL: Record<LimitPace, string> = {
+export const PACE_LABEL: Record<LimitPace, string> = {
   ahead: msg("Ahead of pace"),
   on: msg("On pace"),
   under: msg("Under pace"),
