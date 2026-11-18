@@ -409,6 +409,7 @@ export function applyServerSettingsPatch(
     usagePriceOverrides: usagePriceOverridesPatch,
     usageModelAliases: usageModelAliasesPatch,
     mcpServers: mcpServersPatch,
+    hiddenPullRequests: hiddenPullRequestsPatch,
     // Entry replacement: deepMerge would keep keys the client meant to clear.
     projectSettingsOverrides: projectSettingsOverridesPatch,
     projectAgentBrowserAccessOverrides: _legacyBrowserAccess,
@@ -650,6 +651,20 @@ export function applyServerSettingsPatch(
       ? { mcpServers: mergeSettingsEntries(current.mcpServers, mcpServersPatch) }
       : {}),
     ...(patch.disabledSkills !== undefined ? { disabledSkills: patch.disabledSkills } : {}),
+    // lean: the record holds only hidden links, unbounded until users hide thousands of them.
+    ...(hiddenPullRequestsPatch !== undefined
+      ? {
+          hiddenPullRequests: mergeSettingsEntries(
+            current.hiddenPullRequests,
+            Object.fromEntries(
+              Object.entries(hiddenPullRequestsPatch).map(([url, hidden]) => [
+                url.toLowerCase(),
+                hidden,
+              ]),
+            ),
+          ),
+        }
+      : {}),
     ...(patch.sourceControlWriterModelSelection !== undefined
       ? { sourceControlWriterModelSelection: patch.sourceControlWriterModelSelection }
       : {}),
