@@ -7,6 +7,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   assignProjectsToEnvironments,
+  pullRequestProjectQueries,
   rememberPullRequestHosts,
   resolvePickableEnvironments,
   type AssignableProject,
@@ -61,6 +62,27 @@ describe("host read results", () => {
     expect(
       [...failed.get(environmentId)!.hosts].map(([host, read]) => [host, read.configured]),
     ).toEqual([["bitbucket.org", false]]);
+  });
+});
+
+describe("assignment query limits", () => {
+  it("names the projects a feed keeps once another project there is hidden", () => {
+    const projects = [project("a", "env-1", "x/a"), project("b", "env-1", "x/b")];
+    expect(pullRequestProjectQueries(projects, envs("env-1"))).toEqual([
+      { environmentId: "env-1" },
+    ]);
+    expect(
+      pullRequestProjectQueries(
+        projects,
+        envs("env-1"),
+        undefined,
+        undefined,
+        (candidate) => candidate.id === "b",
+      ),
+    ).toEqual([{ environmentId: "env-1", projectIds: ["a"] }]);
+    expect(
+      pullRequestProjectQueries(projects, envs("env-1"), undefined, undefined, () => true),
+    ).toEqual([]);
   });
 });
 
