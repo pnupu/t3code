@@ -28,6 +28,7 @@ import {
 } from "./ThreadDetailsUsage";
 import { ThreadDetailsTasks } from "./ThreadDetailsTasks";
 import type { TaskListPlan } from "../../session-logic";
+import { ThreadDetailsUsageRings } from "./ThreadDetailsUsageRings";
 import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
 import {
   resolveThreadDetailsOrder,
@@ -350,6 +351,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               cwd={props.gitCwd}
             />
           ) : null,
+          usageRings: visible.usageRings ? <ThreadDetailsUsageRings /> : null,
           context:
             visible.context && props.usage.contextWindow ? (
               <ThreadDetailsContext usage={props.usage.contextWindow} />
