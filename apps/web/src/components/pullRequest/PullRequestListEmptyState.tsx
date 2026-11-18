@@ -158,7 +158,7 @@ export function PullRequestListEmptyState({
         <EmptyTitle>{filtered ? gt`Nothing under these filters` : gt`No pull requests`}</EmptyTitle>
         <EmptyDescription>
           {filtered
-            ? gt`Widen the state, involvement or project filter to see more.`
+            ? gt`Widen the state, involvement or project filter, or the projects' pull request feed rules, to see more.`
             : gt`Pull requests from every project in this workspace appear here.`}
         </EmptyDescription>
       </EmptyHeader>
