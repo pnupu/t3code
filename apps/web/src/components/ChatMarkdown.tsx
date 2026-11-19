@@ -208,7 +208,11 @@ import {
   BrowserPreviewUnavailableError,
   isBrowserSettingsReadError,
 } from "../browser/openFileInPreview";
-import { resolveLinkTarget } from "../browser/browserLinkTarget";
+import {
+  canOpenLinkIn,
+  type InAppLinkTarget,
+  resolveLinkTarget,
+} from "../browser/browserLinkTarget";
 import { PullRequestLinkPreview } from "./pullRequest/PullRequestLinkPreview";
 import { IssueLinkPreview, IssueLinkPreviewFallback } from "./issue/IssueLinkPreview";
 import { MarkdownCodeBlock, SuspenseShikiCodeBlock } from "./chat/MarkdownCodeBlock";
@@ -838,6 +842,10 @@ function useChatMarkdownState(
     });
   // Subscribe so hydrated settings apply before the anchor synchronously decides whether to intercept _blank.
   const linkTargetPreference = useClientSettings((settings) => settings.browserLinkTarget);
+  const modClickLinkTarget = useClientSettings((settings) => settings.browserModClickLinkTarget);
+  const modShiftClickLinkTarget = useClientSettings(
+    (settings) => settings.browserModShiftClickLinkTarget,
+  );
   const mathEnabled = useClientSettings((settings) => settings.mathRenderingEnabled);
   // Keyed by the file links found, not the text, so streamed text that adds none keeps the
   // renderer context, and every block reading it, unchanged.
@@ -868,7 +876,7 @@ function useChatMarkdownState(
     if (!readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope)) return;
     await pullRequestLinking.changeLink(threadRef, href, linked);
   };
-  const openExternalLinkInPreview = (url: string) => {
+  const openExternalLinkInPreview = (url: string, target?: InAppLinkTarget) => {
     if (!threadRef || !canOperatePreview) {
       return Promise.resolve(
         AsyncResult.failure<void, BrowserPreviewUnavailableError>(
@@ -880,7 +888,12 @@ function useChatMarkdownState(
         ),
       );
     }
-    return openUrlInPreview({ threadRef, url, openPreview }).then((result) => {
+    return openUrlInPreview({
+      threadRef,
+      url,
+      openPreview,
+      ...(target === undefined ? {} : { target }),
+    }).then((result) => {
       if (result._tag === "Success") recordVisitForThread(threadRef, url);
       else if (!isAtomCommandInterrupted(result)) {
         const error = squashAtomCommandFailure(result);
@@ -1162,6 +1175,8 @@ function useChatMarkdownState(
     isStreaming,
     previewMarkdownFences,
     linkTargetPreference,
+    modClickLinkTarget,
+    modShiftClickLinkTarget,
     markdownFileLinkMetaByHref,
     onTaskListChange,
     onUseArtifactTemplate,
@@ -1392,6 +1407,8 @@ const CHAT_MARKDOWN_COMPONENTS = {
       openDeferredMarkdownLink,
       linkTargetPreference,
       openExternalLink,
+      modClickLinkTarget,
+      modShiftClickLinkTarget,
       openExternalLinkInPreview,
       projects,
       issueProjects,
@@ -1566,14 +1583,17 @@ const CHAT_MARKDOWN_COMPONENTS = {
               return;
             }
             if (event.defaultPrevented) return;
-            if (
-              resolveLinkTarget({
-                url: href,
-                event,
-                preference: linkTargetPreference,
-                canOpenInApp: canOpenInPreview,
-              }) !== "app"
-            ) {
+            const linkTarget = resolveLinkTarget({
+              url: href,
+              event,
+              settings: {
+                browserLinkTarget: linkTargetPreference,
+                browserModClickLinkTarget: modClickLinkTarget,
+                browserModShiftClickLinkTarget: modShiftClickLinkTarget,
+              },
+              canOpenIn: (target) => canOpenInPreview && canOpenLinkIn(threadRef, target),
+            });
+            if (linkTarget === "system") {
               // Open desktop Alt-clicks before Chromium downloads them so link routers can read the held key.
               // Editor links also go over IPC: the desktop popup handler only passes web links.
               // Localhost links too, on every client: the environment's loopback may be another machine's.
@@ -1589,7 +1609,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
             }
             event.preventDefault();
             event.stopPropagation();
-            void openExternalLinkInPreview(href).then((result) => {
+            void openExternalLinkInPreview(href, linkTarget).then((result) => {
               if (result._tag === "Success" || isAtomCommandInterrupted(result)) return;
               reportMarkdownActionFailure(
                 { operation: "open-link-in-preview", target: href },
