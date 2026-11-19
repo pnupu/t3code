@@ -146,7 +146,7 @@ describe("DesktopUpdates", () => {
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
 
-  it.effect("checks shortly after startup, every hour, and after a wake", () => {
+  it.effect("checks shortly after startup, every 15 minutes, and after a wake", () => {
     const harness = makeHarness();
 
     return Effect.scoped(
@@ -157,7 +157,7 @@ describe("DesktopUpdates", () => {
         yield* TestClock.adjust("15 seconds");
         assert.equal(harness.checkCount(), 1);
 
-        yield* TestClock.adjust("59 minutes");
+        yield* TestClock.adjust("14 minutes");
         assert.equal(harness.checkCount(), 1);
 
         yield* TestClock.adjust("1 minute");
@@ -209,6 +209,43 @@ describe("DesktopUpdates", () => {
         assert.equal(harness.checkCount(), 2);
         yield* TestClock.adjust("2 minutes");
         assert.equal(harness.checkCount(), 2);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("checks every 15 minutes and downloads what it finds", () => {
+    let published: string | undefined;
+    const harness = makeHarness({
+      checkForUpdates: Effect.sync(() => {
+        if (published) harness.emit("update-available", { version: published });
+      }),
+      downloadUpdate: Effect.sync(() => harness.emit("update-downloaded", { version: published })),
+    });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+
+        yield* TestClock.adjust("15 seconds");
+        assert.equal(harness.checkCount(), 1);
+        assert.equal(harness.downloadCount(), 0);
+
+        yield* TestClock.adjust("14 minutes");
+        assert.equal(harness.checkCount(), 1);
+
+        published = "1.2.4";
+        yield* TestClock.adjust("1 minute");
+        yield* flushCallbacks;
+        assert.equal(harness.checkCount(), 2);
+        assert.equal(harness.downloadCount(), 1);
+        assert.equal((yield* updates.getState).status, "downloaded");
+
+        // A downloaded release is not fetched again.
+        yield* TestClock.adjust("15 minutes");
+        yield* flushCallbacks;
+        assert.equal(harness.checkCount(), 3);
+        assert.equal(harness.downloadCount(), 1);
       }),
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
