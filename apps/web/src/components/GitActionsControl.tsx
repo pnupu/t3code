@@ -923,8 +923,8 @@ function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
                   variant="outline"
                   size="sm"
                   className="w-full"
-                  onClick={(event) => {
-                    void openLink(publishResult.repository.url, { event }).catch(() => undefined);
+                  onClick={() => {
+                    void openLink(publishResult.repository.url).catch(() => undefined);
                   }}
                 >
                   <T>
