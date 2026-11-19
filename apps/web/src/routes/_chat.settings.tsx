@@ -19,8 +19,10 @@ import { SETTINGS_DEVICE_ONLY_PATHS } from "../components/settings/SettingsScope
 import {
   SettingsLoadingNotice,
   SettingsPageContainer,
+  SettingsSection,
 } from "../components/settings/settingsLayout";
 import { useRenderedSettingsPathname } from "../components/settings/useRenderedSettingsPathname";
+import { PullRequestFeedRulesSetting } from "../components/settings/PullRequestFeedRulesSetting";
 import {
   redirectSettingsEntry,
   retainSettingsScope,
@@ -146,6 +148,12 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
             Reconnect <Var>{scope.label}</Var> to change its settings.
           </T>
         </p>
+        {/* The overview reads cached rules and says per row what needs a connection. */}
+        {pathname === "/settings/source-control" ? (
+          <SettingsSection title="Repositories">
+            <PullRequestFeedRulesSetting environmentIds={scope.environmentIds} />
+          </SettingsSection>
+        ) : null}
       </SettingsPageContainer>
     );
   }
