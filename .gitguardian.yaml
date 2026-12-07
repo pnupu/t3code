@@ -1,8 +1,8 @@
 # ggshield reads this file. GitGuardian's dashboard scans use the workspace's
-# excluded filepaths instead, so add the same patterns there.
+# Filepath exclusions instead, so add the same patterns there.
 version: 2
 secret:
   # Test files hold dummy credentials, such as the URLs in redaction tests.
   ignored_paths:
-    - '**/*.test.ts'
-    - '**/*.test.tsx'
+    - "**/*.test.ts"
+    - "**/*.test.tsx"
