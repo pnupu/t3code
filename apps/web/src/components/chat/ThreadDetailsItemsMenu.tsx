@@ -4,7 +4,18 @@ import {
   updateClientSettings,
   useClientSettings,
 } from "../../hooks/useSettings";
-import { MenuCheckboxItem, MenuGroup, MenuGroupLabel, MenuItem, MenuSeparator } from "../ui/menu";
+import {
+  MenuCheckboxItem,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuSub,
+  MenuSubPopup,
+  MenuSubTrigger,
+} from "../ui/menu";
 import {
   isDefaultThreadDetailsOrder,
   isDefaultThreadDetailsVisibility,
@@ -20,6 +31,7 @@ export function ThreadDetailsItemsMenuItems() {
   const visibility = useClientSettings(resolveThreadDetailsVisibility);
   const order = useClientSettings(resolveThreadDetailsOrder);
   const m = useMessages();
+  const weeklyUsageStyle = useClientSettings((settings) => settings.threadDetailsWeeklyUsageStyle);
   return (
     <>
       <MenuGroup>
@@ -41,6 +53,21 @@ export function ThreadDetailsItemsMenuItems() {
         ))}
       </MenuGroup>
       <MenuSeparator />
+      <MenuSub>
+        <MenuSubTrigger>Weekly usage style</MenuSubTrigger>
+        <MenuSubPopup>
+          <MenuRadioGroup
+            value={weeklyUsageStyle}
+            onValueChange={(value) => {
+              if (value === "lines" || value === "rings")
+                updateClientSettings({ threadDetailsWeeklyUsageStyle: value });
+            }}
+          >
+            <MenuRadioItem value="lines">Lines</MenuRadioItem>
+            <MenuRadioItem value="rings">Rings</MenuRadioItem>
+          </MenuRadioGroup>
+        </MenuSubPopup>
+      </MenuSub>
       <MenuItem
         disabled={
           isDefaultThreadDetailsVisibility(visibility) && isDefaultThreadDetailsOrder(order)
