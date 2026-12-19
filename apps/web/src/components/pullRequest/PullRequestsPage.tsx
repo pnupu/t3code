@@ -91,6 +91,7 @@ import {
 } from "./pullRequestListOptions";
 import { PullRequestsColumn } from "./PullRequestsColumn";
 import { PullRequestListGroups } from "./PullRequestListGroups";
+import { usePullRequestFeed } from "./usePullRequestFeed";
 import { pullRequestPanelReference } from "./usePullRequestDetail";
 import { usePullRequestIntentPrefetch } from "./usePullRequestIntentPrefetch";
 import {
@@ -816,33 +817,46 @@ export function PullRequestsPage() {
   const shownHeldAuthored = usePendingListEntries(overlayInput, heldPartitions?.authored);
   const shownHeldReviewing = usePendingListEntries(overlayInput, heldPartitions?.reviewing);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { listedPullRequestTabStatuses, groups, entriesByStatsKey, heldPullRequestsBySurface } =
-    pullRequestGroups({
-      known: shownEntries,
-      // The baseline was read without typed qualifiers, and rows cannot be checked for `checks:`.
-      baseline:
-        typedParsed.filters.checks === undefined && baselineQuery.data !== null
-          ? shownBaseline
-          : undefined,
-      providers: baselineQuery.data?.providers ?? listData?.providers ?? [],
-      viewers,
-      involvement: search.involvement,
-      localFilters,
-      hasLocalFilters,
-      text: typedParsed.text,
-      answeredLocally: querySettled && !showingCarried,
-      baselineEmpty,
-      held:
-        heldPartitions === undefined
-          ? undefined
-          : {
-              authored: shownHeldAuthored,
-              reviewing: shownHeldReviewing,
-            },
-      authored: partitionsWanted && authoredQuery.data !== null ? shownAuthored : undefined,
-      reviewing: partitionsWanted && reviewingQuery.data !== null ? shownReviewing : undefined,
-      partitionsWanted,
-    });
+  const feed = usePullRequestFeed();
+  const [showHidden, setShowHidden] = useState(false);
+  const {
+    listedPullRequestTabStatuses,
+    groups,
+    hiddenCount,
+    entriesByStatsKey,
+    heldPullRequestsBySurface,
+  } = pullRequestGroups({
+    known: shownEntries,
+    // The baseline was read without typed qualifiers, and rows cannot be checked for `checks:`.
+    baseline:
+      typedParsed.filters.checks === undefined && baselineQuery.data !== null
+        ? shownBaseline
+        : undefined,
+    providers: baselineQuery.data?.providers ?? listData?.providers ?? [],
+    viewers,
+    involvement: search.involvement,
+    localFilters,
+    hasLocalFilters,
+    text: typedParsed.text,
+    answeredLocally: querySettled && !showingCarried,
+    baselineEmpty,
+    held:
+      heldPartitions === undefined
+        ? undefined
+        : {
+            authored: shownHeldAuthored,
+            reviewing: shownHeldReviewing,
+          },
+    authored: partitionsWanted && authoredQuery.data !== null ? shownAuthored : undefined,
+    reviewing: partitionsWanted && reviewingQuery.data !== null ? shownReviewing : undefined,
+    partitionsWanted,
+    feed: {
+      scopedToProject: scopedProjectId !== undefined,
+      ruleFor: feed.ruleFor,
+      hidden: feed.hidden,
+      showHidden,
+    },
+  });
 
   const visibleStatsKeys = useRef({ key: filterKey, values: new Set<string>() });
   const [statsByRow, setStatsByRow] = useState<PullRequestDiffStats>(() => new Map());
@@ -1420,8 +1434,16 @@ export function PullRequestsPage() {
           closingKeys={closingKeys}
           sweepingKeys={closeSweepKeys}
           onCloseSweepStart={startCloseSweep}
+          onRowMenu={feed.showRowMenu}
         />
       )}
+      {hiddenCount > 0 ? (
+        <div className="flex justify-center">
+          <Button size="xs" variant="ghost-muted" onClick={() => setShowHidden(!showHidden)}>
+            {showHidden ? `Hide ${hiddenCount} hidden` : `Show ${hiddenCount} hidden`}
+          </Button>
+        </div>
+      ) : null}
 
       {listError && shownCount > 0 ? (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-warning/30 bg-warning-surface px-3 py-2 text-xs">
