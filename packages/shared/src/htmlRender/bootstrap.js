@@ -69,7 +69,12 @@ function listenForLinks() {
           jsonrpc: "2.0",
           id: "t3-link-" + ++nextId,
           method: OPEN_LINK_METHOD,
-          params: { url: url.href, metaKey: event.metaKey, ctrlKey: event.ctrlKey },
+          params: {
+            url: url.href,
+            metaKey: event.metaKey,
+            ctrlKey: event.ctrlKey,
+            shiftKey: event.shiftKey,
+          },
         },
         "*",
       );
