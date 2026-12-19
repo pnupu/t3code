@@ -336,6 +336,11 @@ export const DEFAULT_BROWSER_AUTO_SHOW_FLOATING_PREVIEW = true;
 export const BrowserLinkTarget = Schema.Literals(["system", "app"]);
 export type BrowserLinkTarget = typeof BrowserLinkTarget.Type;
 export const DEFAULT_BROWSER_LINK_TARGET: BrowserLinkTarget = "system";
+/** Where a modified link click opens: "local" is this client's browser, "environment" the thread's machine. */
+export const BrowserModifiedLinkTarget = Schema.Literals(["system", "local", "environment"]);
+export type BrowserModifiedLinkTarget = typeof BrowserModifiedLinkTarget.Type;
+export const DEFAULT_BROWSER_MOD_CLICK_LINK_TARGET: BrowserModifiedLinkTarget = "local";
+export const DEFAULT_BROWSER_MOD_SHIFT_CLICK_LINK_TARGET: BrowserModifiedLinkTarget = "environment";
 /**
  * Where a plain click opens a subagent, a side chat or a linked environment's thread: beside the
  * thread you are in, or in its place. A modified click opens it in the other one.
@@ -516,6 +521,12 @@ export const ClientSettingsSchema = Schema.Struct({
 
   browserLinkTarget: BrowserLinkTarget.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_BROWSER_LINK_TARGET)),
+  ),
+  browserModClickLinkTarget: BrowserModifiedLinkTarget.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_BROWSER_MOD_CLICK_LINK_TARGET)),
+  ),
+  browserModShiftClickLinkTarget: BrowserModifiedLinkTarget.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_BROWSER_MOD_SHIFT_CLICK_LINK_TARGET)),
   ),
 
   browserSearchEngine: BrowserSearchEngine.pipe(

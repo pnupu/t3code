@@ -357,6 +357,7 @@ export function readHtmlRenderLinkRequest(data: unknown):
       readonly url: string;
       readonly metaKey: boolean;
       readonly ctrlKey: boolean;
+      readonly shiftKey: boolean;
     }
   | undefined {
   if (typeof data !== "object" || data === null) return undefined;
@@ -364,9 +365,9 @@ export function readHtmlRenderLinkRequest(data: unknown):
   if (jsonrpc !== "2.0" || method !== OPEN_LINK_METHOD) return undefined;
   if (typeof id !== "string" && typeof id !== "number") return undefined;
   if (typeof params !== "object" || params === null) return undefined;
-  const { url, metaKey, ctrlKey } = params as Record<string, unknown>;
+  const { url, metaKey, ctrlKey, shiftKey } = params as Record<string, unknown>;
   return typeof url === "string" && /^https?:\/\//i.test(url)
-    ? { id, url, metaKey: metaKey === true, ctrlKey: ctrlKey === true }
+    ? { id, url, metaKey: metaKey === true, ctrlKey: ctrlKey === true, shiftKey: shiftKey === true }
     : undefined;
 }
 
