@@ -11,6 +11,7 @@ import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtim
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { PullRequestRef } from "@t3tools/contracts/pullRequest";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
   ArrowUpRightIcon,
   EyeIcon,
@@ -101,6 +102,7 @@ export function ThreadDetailsPrRow({
   onActed,
   onStopWatching,
   composerTarget,
+  threadRef,
 }: {
   environmentId: EnvironmentId;
   pr: ThreadPr;
@@ -114,6 +116,8 @@ export function ThreadDetailsPrRow({
   onStopWatching?: (() => void) | undefined;
   /** Fix and Resolve write here instead of checking the pull request out in a new thread. */
   composerTarget?: ComposerThreadTarget | undefined;
+  /** The thread whose browser check links can open in. */
+  threadRef?: ScopedThreadRef | undefined;
 }) {
   const gt = useGT();
   const formatCount = new Intl.NumberFormat(useFormattingLocale()).format;
@@ -603,6 +607,7 @@ export function ThreadDetailsPrRow({
                 checksState={checksRollup}
                 checks={detail.checks}
                 variant="count"
+                threadRef={threadRef ?? null}
                 render={
                   <ThreadDetailsControl
                     part="checks"
