@@ -203,7 +203,7 @@ describe("DesktopUpdates", () => {
         assert.equal(harness.checkCount(), 1);
         assert.equal((yield* updates.getState).downloadedVersion, "1.2.4");
 
-        yield* TestClock.adjust("59 minutes");
+        yield* TestClock.adjust("14 minutes");
         assert.equal(harness.checkCount(), 1);
 
         yield* TestClock.adjust("1 minute");
