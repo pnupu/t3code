@@ -37,6 +37,12 @@ import { pullRequestViewMatches } from "./pullRequestSavedViews";
 import { usePullRequestList } from "./usePullRequestList";
 import { usePullRequestListControls } from "./usePullRequestListControls";
 import { usePullRequestListActions } from "./usePullRequestListActions";
+import { usePullRequestFeed } from "./usePullRequestFeed";
+import {
+  isPullRequestHidden,
+  pullRequestFeedGroup,
+  pullRequestFeedVisibility,
+} from "@t3tools/client-runtime/pull-request-feed";
 import {
   distinctIgnoringCase,
   filterPullRequestList,
@@ -215,6 +221,26 @@ export function PullRequestsScreen(
       ),
     [result.entries, controls, query, result.data, connectedEnvironmentIds, coveredRepositories],
   );
+  const feed = usePullRequestFeed();
+  const [showHidden, setShowHidden] = useState(false);
+  const viewers = result.data?.viewers ?? {};
+  const visibilities = entries.map((entry) =>
+    pullRequestFeedVisibility(
+      entry,
+      pullRequestFeedGroup(entry, viewers[`${entry.environmentId} ${entry.host}`]),
+      {
+        scopedToProject: Boolean(controls.projectId),
+        involvement: controls.involvement,
+        ruleFor: feed.ruleFor,
+        hidden: feed.hidden,
+      },
+    ),
+  );
+  const hiddenCount = visibilities.filter((visibility) => visibility === "hidden").length;
+  const feedEntries = entries.filter(
+    (_, index) =>
+      visibilities[index] === "shown" || (visibilities[index] === "hidden" && showHidden),
+  );
   const facets = pullRequestListFacets(result.entries);
   const [knownFacets, setKnownFacets] = useState({ environmentId, source: facets, ...facets });
   if (knownFacets.environmentId !== environmentId || knownFacets.source !== facets) {
@@ -289,8 +315,21 @@ export function PullRequestsScreen(
     <PullRequestListRow
       item={item}
       onSelect={selectPullRequest}
-      getActions={actions}
-      onAction={select}
+      getActions={(entry) => [
+        ...actions(entry),
+        ...(feed.canHide(entry.environmentId)
+          ? [
+              isPullRequestHidden(feed.hidden, entry.url)
+                ? { id: "unhide", title: "Show in feed", image: "eye" }
+                : { id: "hide", title: "Hide from feed", image: "eye.slash" },
+            ]
+          : []),
+      ]}
+      onAction={(entry, action) => {
+        if (action === "hide") feed.hide(entry);
+        else if (action === "unhide") feed.unhide(entry.url);
+        else select(entry, action);
+      }}
       busy={busyKey === pullRequestKey(item)}
       selected={selectedKey === pullRequestKey(item)}
       sidebar={sidebar}
@@ -300,7 +339,7 @@ export function PullRequestsScreen(
     <View className={sidebar ? "flex-1 bg-drawer" : "flex-1 bg-screen"}>
       <LegendList
         ref={listRef}
-        data={entries}
+        data={feedEntries}
         extraData={`${selectedKey}:${busyKey}`}
         keyExtractor={pullRequestKey}
         itemsAreEqual={pullRequestListRowsAreEqual}
@@ -384,6 +423,20 @@ export function PullRequestsScreen(
               }
               filters={filters}
             />
+            {hiddenCount > 0 ? (
+              <View className="items-center py-1">
+                <Button
+                  tone="text"
+                  size="compact"
+                  label={
+                    showHidden
+                      ? gt`Hide ${{ count: hiddenCount }} hidden`
+                      : gt`Show ${{ count: hiddenCount }} hidden`
+                  }
+                  onPress={() => setShowHidden((value) => !value)}
+                />
+              </View>
+            ) : null}
             {result.data?.errors.length ? (
               <View key={JSON.stringify(targets)}>
                 {result.data.errors.map((error) => (
