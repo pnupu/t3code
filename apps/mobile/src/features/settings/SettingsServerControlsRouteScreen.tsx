@@ -40,6 +40,7 @@ import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 import { IssueTrackerSection } from "./components/IssueTrackerSection";
 import { SourceControlProvidersSection } from "./components/SourceControlProvidersSection";
 import { SettingsProjectOverridesSection } from "./components/SettingsProjectOverridesSection";
+import { PullRequestFeedRulesSection } from "./components/PullRequestFeedRulesSection";
 import { useSettingsEnvironmentFilter, type SettingsTarget } from "./settings-environment-filter";
 import { useSettingsWriter } from "./useSettingsWriter";
 import {
@@ -206,7 +207,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
   const environmentMenu = useSettingsEnvironmentMenu();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const { selectedTargets, scopeConfigPending, projectGroups, selectedProjectKey } =
+  const { selectedTargets, selectedIds, scopeConfigPending, projectGroups, selectedProjectKey } =
     useSettingsEnvironmentFilter();
   const selectedProject = projectGroups.find((group) => group.key === selectedProjectKey);
   const writableEnvironments = useEnvironmentsWithScope(selectedTargets, AuthSettingsWriteScope);
@@ -597,6 +598,17 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                       />
                     ))}
                   </SettingsSection>
+                ) : null}
+                {!projectSelected &&
+                targets.every(
+                  (target) =>
+                    target.environment.serverConfig.environment.capabilities.pullRequestFeed ===
+                    true,
+                ) ? (
+                  <PullRequestFeedRulesSection
+                    selectedIds={selectedIds}
+                    targets={selectedTargets}
+                  />
                 ) : null}
                 {projectSelected || feed.hiddenUrls.length === 0 ? null : (
                   <SettingsSection

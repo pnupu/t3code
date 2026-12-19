@@ -30,6 +30,7 @@ import { toastManager } from "../ui/toast";
 import { Switch } from "../ui/switch";
 import { resolveDefaultModelSettingsPresentation } from "./ProjectDefaultsSettings.logic";
 import type { ProjectSettingsCategory } from "./ProjectSettingsPanel";
+import { PullRequestFeedRulesSetting } from "./PullRequestFeedRulesSetting";
 import { ProjectSourceControlAccountRow } from "./SourceControlAccountSettings";
 import { useSearchableSetting } from "./settingsSearch";
 import { useSettingsScope } from "./SettingsScopeContext";
@@ -625,6 +626,9 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
                 </Select>
               }
             />
+          ) : null}
+          {pullRequestFeedSupported && (scope.kind === "all" || scope.kind === "environment") ? (
+            <PullRequestFeedRulesSetting environmentIds={scope.environmentIds} />
           ) : null}
         </>
       )}
