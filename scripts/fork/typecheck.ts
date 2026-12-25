@@ -14,7 +14,9 @@ interface Diagnostic {
 
 const lint = NodeChildProcess.spawnSync(
   "node_modules/.bin/effect-tsgo",
-  ["vp", "lint", "--format", "json"],
+  // Each lint thread holds its own plugin heap: 12 threads peak near 8 GB, 4 near 7 GB.
+  // Agent worktrees inside the checkout are full copies of the repository.
+  ["vp", "lint", "--format", "json", "--threads=4", "--ignore-pattern=.claude/worktrees/**"],
   { encoding: "utf8", maxBuffer: 1024 * 1024 * 1024, stdio: ["ignore", "pipe", "inherit"] },
 );
 // Exit 1 only means lint findings; anything else is a crash, so no report can be trusted.
