@@ -49,6 +49,7 @@ export function PullRequestFeedRulesSection(props: {
       settings: config.settings,
       connected: environment.connection.phase === "connected",
       capable: config.environment.capabilities.pullRequestFeed === true,
+      pullRequestFeedInvolved: config.environment.capabilities.pullRequestFeedInvolved,
       writeGranted: writable.has(environmentId),
       managedPolicy: config.managedPolicy,
     };
@@ -64,7 +65,7 @@ export function PullRequestFeedRulesSection(props: {
   type Row = (typeof rows)[number];
   const pick = (row: Row, action: string) => {
     const reset = action === DEFAULT_ACTION;
-    const rule = PULL_REQUEST_FEED_RULES.find((option) => option.value === action)?.value;
+    const rule = row.options.find((option) => option.value === action)?.value;
     if (!reset && rule === undefined) return;
     const picked = reset ? null : rule!;
     // A reset covers every writable copy: one may still have an earlier pick in flight.
@@ -153,7 +154,7 @@ function RuleRow<Project>(props: {
   return (
     <Menu
       actions={[
-        ...PULL_REQUEST_FEED_RULES.map((option) => ({
+        ...row.options.map((option) => ({
           id: option.value,
           title: option.label,
           state: row.rule === option.value ? ("on" as const) : ("off" as const),

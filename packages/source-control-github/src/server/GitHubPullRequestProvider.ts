@@ -472,6 +472,7 @@ export const make = Effect.gen(function* () {
     unavailableRequirement: UNAVAILABLE_REQUIREMENT,
     readsPublicHostWithoutCheckout: true,
     batchesReads: true,
+    listsInvolved: true,
     mergeMessageRewrite: removeAgentCredits,
     readersMayComment: true,
     // Repositories read with one credential share a viewer and batched reads.
@@ -513,6 +514,30 @@ export const make = Effect.gen(function* () {
         })
         .pipe(
           Effect.mapError(fail("listChangeRequests")),
+          // An empty `involved` search is an answer only where search covers the repository;
+          // elsewhere the read fails, so the caller cannot rule on that repository's rows.
+          Effect.filterOrElse(
+            (page) =>
+              input.involvement !== "involved" ||
+              page.items.length > 0 ||
+              input.cursor !== undefined,
+            (page) =>
+              Cache.get(searchCoverage, coverageOf(input, input.repository)).pipe(
+                Effect.orElseSucceed(() => false),
+                Effect.filterOrFail(
+                  (covered) => covered,
+                  () =>
+                    new PullRequestProviderError({
+                      provider: SourceControlProviderKind.make("github"),
+                      operation: "listChangeRequests",
+                      reason: "failed",
+                      detail:
+                        "Search does not index this repository, so it cannot list involved pull requests.",
+                    }),
+                ),
+                Effect.as(page),
+              ),
+          ),
           Effect.flatMap((page) =>
             (input.brief === true
               ? Effect.succeed(page.items)

@@ -28,7 +28,8 @@ export function sortByUpdatedAtDesc<T extends Pick<PullRequestListEntry, "update
 /** A pull request list's saved filters, per environment scope. */
 export const PullRequestListControls = Schema.Struct({
   state: PullRequestListState,
-  involvement: PullRequestInvolvement,
+  // The `involved` listing only backs the feed rule; the list filter does not offer it.
+  involvement: PullRequestInvolvement.pick(["all", "reviewing", "authored"]),
   filters: PullRequestListFilters,
   projectId: Schema.optional(Schema.String),
   projectEnvironmentId: Schema.optional(Schema.String),

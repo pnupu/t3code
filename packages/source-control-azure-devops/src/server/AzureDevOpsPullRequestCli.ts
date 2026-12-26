@@ -286,6 +286,8 @@ function involvementFilters(input: {
       return [["--creator", input.viewer]];
     case "reviewing":
       return [["--reviewer", input.viewer], ...author];
+    // Azure DevOps has no filter for every pull request the viewer takes part in; see `listsInvolved`.
+    case "involved":
     case "all":
       return author;
   }

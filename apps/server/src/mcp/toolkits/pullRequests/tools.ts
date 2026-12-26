@@ -826,7 +826,8 @@ const ListPullRequestsTool = Tool.make("pull_request_list", {
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     state: Schema.optional(PullRequestListState.annotate({ description: "Default: open." })),
-    involvement: Schema.optional(PullRequestInvolvement),
+    // `involved` answers with nothing on hosts that cannot list it, which reads as "none" here.
+    involvement: Schema.optional(PullRequestInvolvement.pick(["all", "reviewing", "authored"])),
     query: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(200))),
     limit: Schema.optional(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))),
     cursor: Schema.optional(TrimmedNonEmptyString),

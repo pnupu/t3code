@@ -1206,6 +1206,7 @@ function matchesUnsortedListing(
 ): boolean {
   const matchesState = input.state === "all" || item.state === input.state;
   const viewer = input.viewer.toLowerCase();
+  // `involved` never reaches this listing: `listPullRequests` does not fall back for it.
   const matchesInvolvement =
     input.involvement === "all" ||
     (input.involvement === "authored"
@@ -1238,6 +1239,7 @@ function searchQuery(input: {
     ...(input.state === "merged" ? ["is:merged"] : []),
     ...(input.involvement === "authored" ? [`author:${input.viewer}`] : []),
     ...(input.involvement === "reviewing" ? [`review-requested:${input.viewer}`] : []),
+    ...(input.involvement === "involved" ? [`involves:${input.viewer}`] : []),
     ...(query.length === 0 ? [] : [searchPhrase(query)]),
     ...(input.cursor === undefined ? [] : [`updated:<=${input.cursor.updatedBefore}`]),
     ...filterQualifiers(input.filters, input.viewer),
@@ -2651,12 +2653,28 @@ export const make = Effect.gen(function* () {
       };
       // Unindexed repositories silently return no search rows, and search can fail while the
       // listing answers. The listing cannot apply a text query or an `updated:<=` cursor.
-      const listingServes = input.cursor === undefined && (input.query?.trim().length ?? 0) === 0;
+      // It has no comments, mentions, or assignees either, so it cannot answer `involved`; the
+      // provider tells an empty answer from an unindexed repository.
+      const involved = input.involvement === "involved";
+      const listingServes =
+        !involved && input.cursor === undefined && (input.query?.trim().length ?? 0) === 0;
       const listed = read(true).pipe(
         Effect.matchEffect({
           onSuccess: (batch) =>
             batch.items.length > 0 || !listingServes
-              ? Effect.succeed(batch)
+              ? involved &&
+                batch.items.length === 0 &&
+                batch.truncated &&
+                input.cursor === undefined
+                ? // The page has rows it could not hand over, and no cursor to reach them.
+                  Effect.fail(
+                    new GitHubPullRequestReadError({
+                      cwd: input.cwd,
+                      operation: "listPullRequests",
+                      cause: new Error("The involved search stopped before its first row."),
+                    }),
+                  )
+                : Effect.succeed(batch)
               : (input.searchCovers ?? Effect.succeed(false)).pipe(
                   Effect.orElseSucceed(() => false),
                   Effect.flatMap((covered) => (covered ? Effect.succeed(batch) : read(false))),

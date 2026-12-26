@@ -45,7 +45,7 @@ export function PullRequestFeedRulesSetting(props: {
                   value={row.rule}
                   disabled={row.copies.every((copy) => copy.access !== "writable")}
                   onValueChange={(value) => {
-                    const rule = PULL_REQUEST_FEED_RULES.find((option) => option.value === value);
+                    const rule = row.options.find((option) => option.value === value);
                     if (rule) feed.setRowRule(row, rule.value);
                   }}
                 >
@@ -58,7 +58,7 @@ export function PullRequestFeedRulesSetting(props: {
                     </SelectValue>
                   </SelectTrigger>
                   <SelectPopup align="end" alignItemWithTrigger={false}>
-                    {PULL_REQUEST_FEED_RULES.map((option) => (
+                    {row.options.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>

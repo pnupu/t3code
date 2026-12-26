@@ -249,6 +249,26 @@ describe("Bitbucket Data Center driver", () => {
     ),
   );
 
+  it.effect("keeps the viewer as the author of an authored listing under an author filter", () =>
+    withDriver(
+      () => ({ body: { values: [], isLastPage: true } }),
+      Effect.fnUntraced(function* ({ pullRequests }, sent) {
+        yield* pullRequests!.listChangeRequests({
+          ...REPOSITORY,
+          state: "open",
+          involvement: "authored",
+          viewer: "mo",
+          limit: 10,
+          filters: { author: "ada" },
+        });
+        const query = new URLSearchParams(sent.at(-1)!.path.split("?")[1]);
+        expect(query.get("role.1")).toBe("AUTHOR");
+        expect(query.get("username.1")).toBe("mo");
+        expect(query.has("username.2")).toBe(false);
+      }),
+    ),
+  );
+
   it.effect("tells a refused token, a missing permission and merge vetoes apart", () =>
     Effect.gen(function* () {
       const comment = (reply: Reply) =>
