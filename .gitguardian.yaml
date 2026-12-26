@@ -1,0 +1,9 @@
+# Local ggshield scans read this file. Add only known dummy values here, so
+# that test files stay scanned for real credentials.
+version: 2
+secret:
+  ignored_matches:
+    - name: Dummy URL password in apps/server/src/cli/environment.test.ts
+      match: hunter2
+    - name: Dummy URL token in apps/server/src/cli/environment.test.ts
+      match: s3cret
