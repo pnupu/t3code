@@ -1958,7 +1958,10 @@ const make = Effect.gen(function* () {
                   .map((item) => toEntry({ project, item, viewer, observedAt })),
                 errors: [],
                 truncated: page.truncated,
-                thinned: page.thinned,
+                // Rows dropped here thin the page as a host's own filter would, so reading goes on.
+                thinned:
+                  page.thinned === true ||
+                  items.some((item) => !keepsInvolvement(project, item, viewer)),
                 nextCursor:
                   page.continues && page.truncated
                     ? nextListCursor(

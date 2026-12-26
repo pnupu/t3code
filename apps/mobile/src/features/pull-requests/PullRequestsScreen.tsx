@@ -282,7 +282,12 @@ export function PullRequestsScreen(
     result.data.errors.length > 0;
   const { actions, select, busyKey } = usePullRequestListActions(
     connectedTargets.map((target) => target.environmentId),
-    result.updateEntry,
+    // The same row can come from several lists; a copy left unpatched would show its old state.
+    (entry, patch) => {
+      for (const list of [result, involvedList, authoredList, reviewingList]) {
+        list.updateEntry(entry, patch);
+      }
+    },
   );
   const paneRole = usePaneRole();
   const sidebar = props.sidebar === true || (primaryColumn !== null && paneRole === "sidebar");

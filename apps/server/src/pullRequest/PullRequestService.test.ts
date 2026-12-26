@@ -1825,6 +1825,37 @@ it.effect("keeps a host's own narrowing and checks it only where the host ignore
   }),
 );
 
+it.effect("reads on past a page whose rows a host left unnarrowed", () =>
+  Effect.gen(function* () {
+    const mine = {
+      ...changeRequest(2, "2026-07-02T00:00:00Z"),
+      author: { login: "bilal", name: null, avatarUrl: null },
+    };
+    const service = yield* makeService({
+      projects: [project({ id: "p1", title: "web", workspaceRoot: "/a", repository: "acme/web" })],
+      providers: [
+        fakePullRequestProvider(SourceControlProviderKind.make("github"), {
+          ignoresInvolvement: ["authored", "reviewing"],
+          getViewer: () => Effect.succeed("bilal"),
+          listChangeRequests: ({ cursor }) =>
+            Effect.succeed({
+              items: [cursor === undefined ? changeRequest(1, "2026-07-03T00:00:00Z") : mine],
+              truncated: cursor === undefined,
+              continues: true,
+            }),
+        }),
+      ],
+    });
+
+    const authored = yield* service.list({ state: "open", involvement: "authored" });
+
+    assert.deepStrictEqual(
+      authored.entries.map((entry) => entry.number),
+      [2],
+    );
+  }),
+);
+
 it.effect("a listing narrowed to some projects is its own cache entry", () =>
   Effect.gen(function* () {
     const asked: ReadonlyArray<string>[] = [];
