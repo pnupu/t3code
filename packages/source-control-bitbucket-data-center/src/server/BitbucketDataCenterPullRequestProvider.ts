@@ -774,12 +774,13 @@ export const make = Effect.gen(function* () {
     listChangeRequests: Effect.fn("BitbucketDataCenterPullRequestProvider.listChangeRequests")(
       function* (input) {
         const { baseUrl, path } = yield* resolve(input);
+        // The service narrows an authored listing by the author filter; here the viewer stays.
         const author =
-          input.filters?.author === undefined
-            ? input.involvement === "authored"
-              ? input.viewer
-              : undefined
-            : resolvePullRequestAuthorFilter(input.filters.author, input.viewer);
+          input.involvement === "authored"
+            ? input.viewer
+            : input.filters?.author === undefined
+              ? undefined
+              : resolvePullRequestAuthorFilter(input.filters.author, input.viewer);
         const roles = [
           ...(author === undefined ? [] : [["AUTHOR", author] as const]),
           ...(input.involvement === "reviewing" ? [["REVIEWER", input.viewer] as const] : []),
