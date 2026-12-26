@@ -1127,6 +1127,8 @@ export function usePullRequestTurnRefresh(
 
 export interface MergedPullRequestListView {
   readonly data: MergedPullRequestList | null;
+  /** The environments whose answer `data` holds. */
+  readonly answered: ReadonlyArray<EnvironmentId>;
   readonly error: EnvironmentQueryError | null;
   readonly failed: ReadonlyArray<EnvironmentQueryTarget<PullRequestListInput>>;
   readonly isPending: boolean;
@@ -1145,6 +1147,7 @@ export function usePullRequestList(
   const data = mergePullRequestLists(query.values);
   return {
     data,
+    answered: query.values.map(([environmentId]) => environmentId),
     error: query.error,
     failed: query.failed,
     isPending: query.isPending,
@@ -1162,6 +1165,7 @@ export function usePullRequestHostList(
   const data = mergePullRequestLists(query.values);
   return {
     data,
+    answered: query.values.map(([environmentId]) => environmentId),
     error: query.error,
     failed: query.failed,
     isPending: query.isPending,

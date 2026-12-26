@@ -317,6 +317,23 @@ describe("partitioning with the hosts' own priority reads", () => {
   const authoredRow = (number: number, updatedAt: string) =>
     entry({ number, updatedAt, author: { login: "Bilal", name: null, avatarUrl: null } });
 
+  it("adds an involved row the list has not reached to Others once, in recency order", () => {
+    const older = entry({ number: 1, updatedAt: "2026-07-05T00:00:00Z" });
+    const newer = entry({ number: 2, updatedAt: "2026-07-06T00:00:00Z" });
+    const mine = authoredRow(3, "2026-07-04T00:00:00Z");
+    const mentioned = entry({ number: 4, updatedAt: "2026-07-05T12:00:00Z" });
+    const groups = partitionPullRequestsWithPriority(
+      [newer, older, mine],
+      [mine],
+      [],
+      [mentioned, older, mine],
+    );
+    expect(groups.map((group) => group.entries.map((item) => item.number))).toEqual([
+      [3],
+      [2, 4, 1],
+    ]);
+  });
+
   it("gives authored precedence over review-requested and orders partitions by recency", () => {
     const both = authoredRow(1, "2026-07-01T00:00:00Z");
     const requested = entry({
@@ -551,6 +568,46 @@ describe("the priority groups against a paginated feed", () => {
       isDraft: false,
     });
   });
+
+  it.each(["authored", "reviewing"] as const)(
+    "shows the %s listing on Involving me while the other listing has no answer",
+    (answered) => {
+      const mine = authoredRow(1, "2026-08-11T09:00:00Z");
+      // The host matched it another way than by login, so only its listing says it involves me.
+      const listed = entry({ number: 2, updatedAt: "2026-08-11T08:00:00Z" });
+      const { groups } = pullRequestGroups({
+        known: [mine],
+        baseline: undefined,
+        providers: [],
+        viewers: VIEWERS,
+        involvement: "all",
+        localFilters: {},
+        hasLocalFilters: false,
+        text: "",
+        answeredLocally: false,
+        baselineEmpty: false,
+        held: undefined,
+        authored: answered === "authored" ? [mine, listed] : undefined,
+        reviewing: answered === "reviewing" ? [listed] : undefined,
+        partitionsWanted: true,
+        feed: {
+          scopedToProject: false,
+          rulesFor: () => ["involved"],
+          involved: () => false,
+          hidden: new Set(),
+          showHidden: false,
+        },
+      });
+      expect(groups.map((group) => [group.key, group.entries.map((row) => row.number)])).toEqual(
+        answered === "authored"
+          ? [["authored", [1, 2]]]
+          : [
+              ["authored", [1]],
+              ["reviewRequested", [2]],
+            ],
+      );
+    },
+  );
 
   it("applies each project's feed rule and keeps the flat rows to what the groups show", () => {
     const mine = authoredRow(1, "2026-08-11T08:00:00Z");
